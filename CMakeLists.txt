@@ -11,4 +11,6 @@ add_executable(CppFinanceProject test_main.cpp
         CallOption.h
         CallOption.cpp
         PutOption.h
-        PutOption.cpp)
+        PutOption.cpp
+        BlackScholesPricer.h
+        BlackScholesPricer.cpp)

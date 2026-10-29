@@ -14,6 +14,7 @@ protected:
     double getStrike() const;
 private:
     double _strike;
+    friend class BlackScholesPricer;
 };
 
 
