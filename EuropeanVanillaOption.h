@@ -10,6 +10,8 @@ public:
     ~EuropeanVanillaOption();
     enum class optionType{call, put};
     virtual optionType GetOptionType()=0;
+protected:
+    double getStrike() const;
 private:
     double _strike;
 };

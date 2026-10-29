@@ -7,4 +7,8 @@ add_executable(CppFinanceProject test_main.cpp
         Option.h
         Option.cpp
         EuropeanVanillaOption.h
-        EuropeanVanillaOption.cpp)
+        EuropeanVanillaOption.cpp
+        CallOption.h
+        CallOption.cpp
+        PutOption.h
+        PutOption.cpp)

@@ -14,5 +14,7 @@ EuropeanVanillaOption::EuropeanVanillaOption(double expiry, double strike):
 
 EuropeanVanillaOption::~EuropeanVanillaOption() {}
 
-
+double EuropeanVanillaOption::getStrike() const {
+    return _strike;
+}
 
