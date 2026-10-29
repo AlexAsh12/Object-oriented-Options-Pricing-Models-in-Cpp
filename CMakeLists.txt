@@ -5,4 +5,6 @@ set(CMAKE_CXX_STANDARD 17)
 
 add_executable(CppFinanceProject test_main.cpp
         Option.h
-        Option.cpp)
+        Option.cpp
+        EuropeanVanillaOption.h
+        EuropeanVanillaOption.cpp)
