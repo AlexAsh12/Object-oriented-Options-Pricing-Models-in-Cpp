@@ -1,1 +1,87 @@
-# cpp-project
+# C++ for Finance – Projet 2026
+
+Projet du cours **C++ for Finance** (ESILV A4) : une petite bibliothèque de pricing d'options
+en C++17, avec trois méthodes de valorisation :
+
+- **Black-Scholes** en formule fermée (prix et delta)
+- **Cox-Ross-Rubinstein (CRR)**, l'arbre binomial
+- **Monte Carlo** sous Black-Scholes (options européennes et asiatiques)
+
+> 📅 Rendu : **22 décembre 2026, 11h00**, par e-mail au chargé de TD (zip contenant uniquement des `.cpp` et `.h`, 1 Mo max).
+
+---
+
+## Organisation du code
+
+### Part I – Modèle de Black-Scholes
+
+| Fichier | Rôle |
+|---|---|
+| `Option.h / .cpp` | Classe abstraite `Option` : maturité `_expiry`, `payoff()` virtuelle pure |
+| `EuropeanVanillaOption.h / .cpp` | Option européenne abstraite avec strike, `optionType` (`call` / `put`) |
+| `CallOption.h / .cpp`, `PutOption.h / .cpp` | Payoffs `max(S−K, 0)` et `max(K−S, 0)` |
+| `BlackScholesPricer.h / .cpp` | Prix (`operator()`) et `delta()` par la formule de Black-Scholes |
+
+### Part II – Modèle de Cox-Ross-Rubinstein (branche `CRR-Pricer_Alex`)
+
+| Fichier | Rôle |
+|---|---|
+| `BinaryTree.h` | Template `BinaryTree<T>` : arbre recombinant stocké dans un `vector<vector<T>>` (`setDepth`, `setNode`, `getNode`, `display`) |
+| `CRRPricer.h` | Pricer CRR : vérification de l'absence d'arbitrage (D < R < U), induction arrière (`compute()`), `get(n, i)`, `operator()(bool closed_form = false)` pour la formule fermée. **Bonus** : `priceWithVector()`, même calcul avec un seul vecteur (mémoire O(N)) |
+| `Option_CRR_Alex.h` | Options utilisées par le pricer CRR, dont les **options digitales** (`EuropeanDigitalCallOption`, `EuropeanDigitalPutOption`) |
+| `CRR_Pricer.cpp` | Tests de la partie CRR (contient un `main`) |
+
+Formules utilisées :
+
+- Cours au nœud : `S(n, i) = S0 (1+U)^i (1+D)^(n−i)`
+- Probabilité risque-neutre : `q = (R − D) / (U − D)`
+- Induction arrière : `H(n, i) = [ q H(n+1, i+1) + (1−q) H(n+1, i) ] / (1+R)`, avec `H(N, i) = h(S(N, i))`
+
+### Part III – Options path-dependent et Monte Carlo
+
+| Fichier | Rôle |
+|---|---|
+| `MT.h / .cpp` | Singleton du générateur Mersenne-Twister (`rand_unif()`, `rand_norm()`) |
+| `AsianOption.h / .cpp` | Option asiatique : payoff sur la moyenne du chemin |
+| `AsianCallOption.h / .cpp`, `AsianPutOption.h / .cpp` | Call et put asiatiques |
+| `BlackScholesMCPricer.h / .cpp` | Pricer Monte Carlo : `generate(n)`, estimation, intervalle de confiance à 95 % |
+
+### Part IV – Retour au CRR *(à faire)*
+
+- Options américaines (`AmericanOption`, `AmericanCallOption`, `AmericanPutOption`)
+- Exercice anticipé stocké dans un `BinaryTree<bool>`, accessible par `getExercise(n, i)`
+- Constructeur `CRRPricer(option, depth, S0, r, sigma)` : CRR comme approximation de Black-Scholes
+
+---
+
+## Compiler et lancer
+
+Avec CMake :
+
+```bash
+cmake -S . -B build
+cmake --build build
+./build/CppFinanceProject
+```
+
+Ou directement avec g++, par exemple pour les tests CRR :
+
+```bash
+g++ -std=c++17 -Wall CRR_Pricer.cpp -o crr
+./crr
+```
+
+---
+
+## Règles du sujet à respecter avant le rendu
+
+- **Aucun `main()`** dans le zip rendu : les fichiers de test (`test_main.cpp`, `CRR_Pricer.cpp`) sont à retirer, le correcteur utilise son propre `main`.
+- **Pas de membre public en plus** de ceux demandés par le sujet.
+- Noms de classes et signatures **exactement** comme dans l'énoncé (`EuropeanVanillaOption`, `CRRPricer`, …).
+- Nom du zip : le nom de famille du représentant de l'équipe ; objet du mail : `C++ for Finance project 2026`.
+
+## Workflow Git
+
+- Une branche par partie (`partie-3`, `CRR-Pricer_Alex`, …)
+- Pull request vers `main` une fois la partie relue
+- Ne pas committer les exécutables (`*.exe`, déjà dans le `.gitignore`)
