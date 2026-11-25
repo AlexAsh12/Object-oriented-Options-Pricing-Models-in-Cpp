@@ -109,9 +109,7 @@ void testDigital()
     std::cout << "1 / (1+R)^N                : " << 1.0 / std::pow(1.0 + R, N) << std::endl;
 }
 
-// ATTENTION (regle 7 du sujet) : ce fichier contient un main() de test.
-// Ne pas le mettre dans le .zip rendu : rendre seulement BinaryTree.h,
-// Option.h, CRRPricer.h (et les autres .h/.cpp sans main).
+
 int main()
 {
     testBinaryTree();
