@@ -7,7 +7,7 @@ en C++17, avec trois méthodes de valorisation :
 - **Cox-Ross-Rubinstein (CRR)**, l'arbre binomial
 - **Monte Carlo** sous Black-Scholes (options européennes et asiatiques)
 
-> 📅 Rendu : **22 décembre 2026, 11h00**, par e-mail au chargé de TD (zip contenant uniquement des `.cpp` et `.h`, 1 Mo max).
+> Rendu : **22 décembre 2026, 11h00**, par e-mail au chargé de TD (zip contenant uniquement des `.cpp` et `.h`, 1 Mo max).
 
 ---
 
