@@ -22,3 +22,8 @@ double Option::payoffPath(std::vector<double> path) {
 bool Option::isAsianOption() {
     return false;
 }
+
+//Partie IV : false par defaut, AmericanOption renvoie true
+bool Option::isAmericanOption() {
+    return false;
+}

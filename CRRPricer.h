@@ -4,8 +4,9 @@
 #include <cmath>
 #include <stdexcept>
 #include <vector>
+#include <algorithm>
 #include "BinaryTree.h"
-#include "Option_CRR_Alex.h"
+#include "Option.h"
 
 class CRRPricer {
 private:
@@ -14,6 +15,7 @@ private:
     double _S0;                // prix initial de l'action
     double _U, _D, _R;         // up, down, taux sans risque (par pas de temps)
     BinaryTree<double> _H;     // _H(n, i) = prix de l'option au noeud (n, i)
+    BinaryTree<bool> _exercise; // Partie IV : _exercise(n, i) = true si exercice optimal au noeud (n, i)
     bool _computed;            // true une fois que compute() a rempli l'arbre
 
     // Probabilite risque-neutre q = (R - D) / (U - D)
@@ -32,6 +34,8 @@ public:
     {
         if (option == nullptr)
             throw std::invalid_argument("CRRPricer : option nulle");
+        if (option->isAsianOption())
+            throw std::invalid_argument("CRRPricer : impossible de pricer une option asiatique");
         if (depth < 0)
             throw std::invalid_argument("CRRPricer : depth doit etre >= 0");
         if (asset_price <= 0)
@@ -43,6 +47,35 @@ public:
             throw std::invalid_argument("CRRPricer : arbitrage possible, il faut D < R < U");
 
         _H.setDepth(_depth);   // arbre de profondeur N pour stocker les H(n, i)
+        _exercise.setDepth(_depth); // Partie IV : arbre de profondeur N pour la condition d'exercice
+    }
+
+    // Partie IV : surcharge du constructeur pour approximer le modele de Black-Scholes
+    CRRPricer(Option* option, int depth, double asset_price,
+              double r, double volatility)
+    : _option(option), _depth(depth), _S0(asset_price), _computed(false)
+    {
+        if (option == nullptr)
+            throw std::invalid_argument("CRRPricer : option nulle");
+        if (option->isAsianOption())
+            throw std::invalid_argument("CRRPricer : impossible de pricer une option asiatique");
+        if (depth <= 0)
+            throw std::invalid_argument("CRRPricer : depth doit etre > 0");
+        if (asset_price <= 0)
+            throw std::invalid_argument("CRRPricer : asset_price doit etre > 0");
+        if (volatility <= 0)
+            throw std::invalid_argument("CRRPricer : volatility doit etre > 0");
+
+        double h = _option->getExpiry() / _depth;
+        _U = std::exp((r + 0.5 * volatility * volatility) * h + volatility * std::sqrt(h)) - 1.0;
+        _D = std::exp((r + 0.5 * volatility * volatility) * h - volatility * std::sqrt(h)) - 1.0;
+        _R = std::exp(r * h) - 1.0;
+
+        if (!(_D < _R && _R < _U))
+            throw std::invalid_argument("CRRPricer : arbitrage possible, il faut D < R < U");
+
+        _H.setDepth(_depth);
+        _exercise.setDepth(_depth);
     }
 
     // Procedure CRR (induction arriere)
@@ -50,16 +83,27 @@ public:
         double p = q();
 
         // A maturite N : H(N, i) = h(S(N, i))
-        for (int i = 0; i <= _depth; ++i)
-            _H.setNode(_depth, i, _option->payoff(stockPrice(_depth, i)));
+        for (int i = 0; i <= _depth; ++i) {
+            double payoff_N = _option->payoff(stockPrice(_depth, i));
+            _H.setNode(_depth, i, payoff_N);
+            _exercise.setNode(_depth, i, payoff_N > 0.0); // Partie IV : a maturite, continuation = 0
+        }
 
         // De n = N-1 jusqu'a 0 :
         // H(n, i) = [ q H(n+1, i+1) + (1-q) H(n+1, i) ] / (1+R)
         for (int n = _depth - 1; n >= 0; --n) {
             for (int i = 0; i <= n; ++i) {
-                double value = (p * _H.getNode(n + 1, i + 1)
-                              + (1.0 - p) * _H.getNode(n + 1, i)) / (1.0 + _R);
-                _H.setNode(n, i, value);
+                double continuation = (p * _H.getNode(n + 1, i + 1)
+                                     + (1.0 - p) * _H.getNode(n + 1, i)) / (1.0 + _R);
+                // Partie IV : comparaison valeur intrinseque vs continuation pour option americaine
+                if (_option->isAmericanOption()) {
+                    double intrinsic = _option->payoff(stockPrice(n, i));
+                    _exercise.setNode(n, i, intrinsic >= continuation);
+                    _H.setNode(n, i, std::max(continuation, intrinsic));
+                } else {
+                    _exercise.setNode(n, i, false);
+                    _H.setNode(n, i, continuation);
+                }
             }
         }
         _computed = true;
@@ -72,6 +116,13 @@ public:
         return _H.getNode(n, i);
     }
 
+    // Partie IV : renvoie true si l'option americaine doit etre exercee au noeud (n, i)
+    bool getExercise(int n, int i) {
+        if (!_computed)
+            compute();
+        return _exercise.getNode(n, i);
+    }
+
     // Prix de l'option H(0, 0).
     // closed_form = false : procedure CRR (arbre)
     // closed_form = true  : formule fermee
@@ -82,6 +133,9 @@ public:
                 compute();
             return _H.getNode(0, 0);
         }
+        // Partie IV : la formule fermee ne s'applique pas aux options americaines
+        if (_option->isAmericanOption())
+            throw std::invalid_argument("CRRPricer : formule fermee indisponible pour une option americaine");
 
         double p = q();
         double sum = 0.0;
