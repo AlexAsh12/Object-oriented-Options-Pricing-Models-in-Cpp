@@ -7,8 +7,6 @@ en C++17, avec trois méthodes de valorisation :
 - **Cox-Ross-Rubinstein (CRR)**, l'arbre binomial
 - **Monte Carlo** sous Black-Scholes (options européennes et asiatiques)
 
-> Rendu : **22 décembre 2026, 11h00**, par e-mail au chargé de TD (zip contenant uniquement des `.cpp` et `.h`, 1 Mo max).
-
 ---
 
 ## Organisation du code
@@ -74,22 +72,3 @@ g++ -std=c++17 -Wall *.cpp -o tests
 ```
 
 ---
-
-## Règles du sujet à respecter avant le rendu
-
-- **Aucun `main()`** dans le zip rendu : les fichiers de test (`test_main.cpp`, `CRR_Pricer.cpp`) sont à retirer, le correcteur utilise son propre `main`.
-- Ne mettre dans le zip que les `.h` et `.cpp` (pas `CMakeLists.txt`, `README.md`, ni le dossier `docs/`).
-- **Pas de membre public en plus** de ceux demandés par le sujet.
-- Noms de classes et signatures **exactement** comme dans l'énoncé (`EuropeanVanillaOption`, `CRRPricer`, …).
-- Nom du zip : les noms de famille de **tous** les membres par ordre alphabétique (ex. `DUPONT_MARTIN_ROBERT.zip`, consigne du prof qui remplace celle de l'énoncé) ; objet du mail : `C++ for Finance project 2026`.
-
-## Préparer la mini-soutenance
-
-- [`docs/Guide_revision_soutenance.md`](docs/Guide_revision_soutenance.md) : réponses aux 45 questions de la banque, avec des exemples tirés de notre code
-- `docs/Banque de questions – Mini-soutenance C++ Finance.pdf` : la banque de questions du prof
-
-## Workflow Git
-
-- Une branche par partie (`partie-3`, `CRR-Pricer_Alex`, …)
-- Pull request vers `main` une fois la partie relue
-- Ne pas committer les exécutables (`*.exe`, déjà dans le `.gitignore`)
