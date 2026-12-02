@@ -1,6 +1,13 @@
+// Fichier de tests (sans main) : a ne PAS mettre dans le zip rendu.
+// Les fonctions sont appelees depuis test_main.cpp.
 #include <iostream>
 #include <cmath>
 #include "CRRPricer.h"
+#include "CallOption.h"
+#include "PutOption.h"
+#include "EuropeanDigitalCallOption.h"
+#include "EuropeanDigitalPutOption.h"
+#include "BlackScholesPricer.h"
 
 
 void testBinaryTree()
@@ -62,10 +69,6 @@ void testCRR()
     std::cout << "Put   CRR          : " << putPricer() << std::endl;
     std::cout << "Put   formule fermee: " << putPricer(true) << std::endl;
 
-    // BONUS : meme prix avec un simple vecteur
-    std::cout << "Call  vecteur (bonus): " << callPricer.priceWithVector() << std::endl;
-    std::cout << "Put   vecteur (bonus): " << putPricer.priceWithVector() << std::endl;
-
     // Verification parite call-put : C - P = S0 - K / (1+R)^N
     std::cout << "C - P              : " << callPricer() - putPricer() << std::endl;
     std::cout << "S0 - K/(1+R)^N     : " << S0 - K / std::pow(1.0 + R, N) << std::endl;
@@ -109,11 +112,23 @@ void testDigital()
     std::cout << "1 / (1+R)^N                : " << 1.0 / std::pow(1.0 + R, N) << std::endl;
 }
 
-
-int main()
+void testBlackScholesDigital()
 {
-    testBinaryTree();
-    testCRR();
-    testDigital();
-    return 0;
+    // Partie II 4.3 : BlackScholesPricer sur les options digitales
+    double S0 = 100.0, r = 0.01, sigma = 0.2, T = 1.0, K = 101.0;
+    EuropeanDigitalCallOption digitalCall(T, K);
+    EuropeanDigitalPutOption  digitalPut(T, K);
+    BlackScholesPricer callBS(&digitalCall, S0, r, sigma);
+    BlackScholesPricer putBS(&digitalPut, S0, r, sigma);
+
+    std::cout << "\n=== Options digitales (Black-Scholes) ===" << std::endl;
+    std::cout << "Digital call prix  : " << callBS() << "  delta : " << callBS.delta() << std::endl;
+    std::cout << "Digital put  prix  : " << putBS() << "  delta : " << putBS.delta() << std::endl;
+    // Verification : call + put = e^(-rT)
+    std::cout << "Call + Put         : " << callBS() + putBS() << std::endl;
+    std::cout << "e^(-rT)            : " << std::exp(-r * T) << std::endl;
+
+    // Comparaison avec CRR (approximation Black-Scholes, N grand)
+    CRRPricer crrCall(&digitalCall, 2000, S0, r, sigma);
+    std::cout << "Digital call CRR N=2000 : " << crrCall() << std::endl;
 }

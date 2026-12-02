@@ -17,19 +17,19 @@ en C++17, avec trois méthodes de valorisation :
 
 | Fichier | Rôle |
 |---|---|
-| `Option.h / .cpp` | Classe abstraite `Option` : maturité `_expiry`, `payoff()` virtuelle pure |
+| `Option.h / .cpp` | Classe abstraite `Option` : maturité `_expiry`, `payoff()` virtuelle pure, `payoffPath()`, `isAsianOption()`, `isAmericanOption()` |
 | `EuropeanVanillaOption.h / .cpp` | Option européenne abstraite avec strike, `optionType` (`call` / `put`) |
 | `CallOption.h / .cpp`, `PutOption.h / .cpp` | Payoffs `max(S−K, 0)` et `max(K−S, 0)` |
-| `BlackScholesPricer.h / .cpp` | Prix (`operator()`) et `delta()` par la formule de Black-Scholes |
+| `BlackScholesPricer.h / .cpp` | Prix (`operator()`) et `delta()` par la formule de Black-Scholes, pour les options vanilles et digitales (deux constructeurs) |
 
-### Part II – Modèle de Cox-Ross-Rubinstein (branche `CRR-Pricer_Alex`)
+### Part II – Modèle de Cox-Ross-Rubinstein
 
 | Fichier | Rôle |
 |---|---|
 | `BinaryTree.h` | Template `BinaryTree<T>` : arbre recombinant stocké dans un `vector<vector<T>>` (`setDepth`, `setNode`, `getNode`, `display`) |
-| `CRRPricer.h` | Pricer CRR : vérification de l'absence d'arbitrage (D < R < U), induction arrière (`compute()`), `get(n, i)`, `operator()(bool closed_form = false)` pour la formule fermée. **Bonus** : `priceWithVector()`, même calcul avec un seul vecteur (mémoire O(N)) |
-| `Option_CRR_Alex.h` | Options utilisées par le pricer CRR, dont les **options digitales** (`EuropeanDigitalCallOption`, `EuropeanDigitalPutOption`) |
-| `CRR_Pricer.cpp` | Tests de la partie CRR (contient un `main`) |
+| `CRRPricer.h` | Pricer CRR : vérification de l'absence d'arbitrage (D < R < U), refus des options asiatiques, induction arrière (`compute()`), `get(n, i)`, `operator()(bool closed_form = false)` pour la formule fermée. **Bonus** : `priceWithVector()` (privée, la consigne interdit les membres publics en plus), même calcul avec un seul vecteur (mémoire O(N)) |
+| `EuropeanDigitalOption.h/.cpp`, `EuropeanDigitalCallOption.h/.cpp`, `EuropeanDigitalPutOption.h/.cpp` | **Options digitales**, sur le modèle de `EuropeanVanillaOption` ; pricées par `CRRPricer` et `BlackScholesPricer` |
+| `CRR_Pricer.cpp` | Fonctions de test (CRR, digitales, Black-Scholes digital), appelées depuis `test_main.cpp` |
 
 Formules utilisées :
 
@@ -46,11 +46,13 @@ Formules utilisées :
 | `AsianCallOption.h / .cpp`, `AsianPutOption.h / .cpp` | Call et put asiatiques |
 | `BlackScholesMCPricer.h / .cpp` | Pricer Monte Carlo : `generate(n)`, estimation, intervalle de confiance à 95 % |
 
-### Part IV – Retour au CRR *(à faire)*
+### Part IV – Retour au CRR
 
-- Options américaines (`AmericanOption`, `AmericanCallOption`, `AmericanPutOption`)
-- Exercice anticipé stocké dans un `BinaryTree<bool>`, accessible par `getExercise(n, i)`
-- Constructeur `CRRPricer(option, depth, S0, r, sigma)` : CRR comme approximation de Black-Scholes
+| Fichier | Rôle |
+|---|---|
+| `AmericanOption.h / .cpp` | Option américaine abstraite avec strike, `isAmericanOption()` renvoie `true` |
+| `AmericanCallOption.h / .cpp`, `AmericanPutOption.h / .cpp` | Call et put américains |
+| `CRRPricer.h` | Exercice anticipé : `H(n, i) = max(continuation, h(S(n, i)))`, politique d'exercice dans un `BinaryTree<bool>` lue par `getExercise(n, i)`, constructeur `CRRPricer(option, depth, S0, r, sigma)` pour approximer Black-Scholes |
 
 ---
 
@@ -64,11 +66,11 @@ cmake --build build
 ./build/CppFinanceProject
 ```
 
-Ou directement avec g++, par exemple pour les tests CRR :
+Ou directement avec g++ (compile tous les fichiers, `main` dans `test_main.cpp`) :
 
 ```bash
-g++ -std=c++17 -Wall CRR_Pricer.cpp -o crr
-./crr
+g++ -std=c++17 -Wall *.cpp -o tests
+./tests
 ```
 
 ---
@@ -76,9 +78,15 @@ g++ -std=c++17 -Wall CRR_Pricer.cpp -o crr
 ## Règles du sujet à respecter avant le rendu
 
 - **Aucun `main()`** dans le zip rendu : les fichiers de test (`test_main.cpp`, `CRR_Pricer.cpp`) sont à retirer, le correcteur utilise son propre `main`.
+- Ne mettre dans le zip que les `.h` et `.cpp` (pas `CMakeLists.txt`, `README.md`, ni le dossier `docs/`).
 - **Pas de membre public en plus** de ceux demandés par le sujet.
 - Noms de classes et signatures **exactement** comme dans l'énoncé (`EuropeanVanillaOption`, `CRRPricer`, …).
-- Nom du zip : le nom de famille du représentant de l'équipe ; objet du mail : `C++ for Finance project 2026`.
+- Nom du zip : les noms de famille de **tous** les membres par ordre alphabétique (ex. `DUPONT_MARTIN_ROBERT.zip`, consigne du prof qui remplace celle de l'énoncé) ; objet du mail : `C++ for Finance project 2026`.
+
+## Préparer la mini-soutenance
+
+- [`docs/Guide_revision_soutenance.md`](docs/Guide_revision_soutenance.md) : réponses aux 45 questions de la banque, avec des exemples tirés de notre code
+- `docs/Banque de questions – Mini-soutenance C++ Finance.pdf` : la banque de questions du prof
 
 ## Workflow Git
 
