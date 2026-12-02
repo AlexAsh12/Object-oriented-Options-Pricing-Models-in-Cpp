@@ -67,9 +67,6 @@ g++ -std=c++17 -Wall -Wextra *.cpp -o tests
 
 `test_main.cpp` holds the `main()` and calls the test functions in `CRR_Pricer.cpp` (binary tree display, CRR prices, digital options, Black-Scholes digital prices).
 
-## Team and contributions
-
-Built with [Remi2Vini](https://github.com/Remi2Vini), [wh1t3r0s3-12](https://github.com/wh1t3r0s3-12) and [Lokaatme](https://github.com/Lokaatme).
 
 - **Part I, Black-Scholes** (option hierarchy, closed-form pricer): Remi2Vini
 - **Part II, CRR model** (`BinaryTree<T>`, `CRRPricer`, digital options, Black-Scholes digital pricing): AlexAsh12
