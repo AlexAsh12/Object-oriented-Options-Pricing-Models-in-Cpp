@@ -1,6 +1,10 @@
 #include <iostream>
 #include <cmath>
 #include "CRRPricer.h"
+#include "CallOption.h"
+#include "PutOption.h"
+#include "EuropeanDigitalCallOption.h"
+#include "EuropeanDigitalPutOption.h"
 
 
 void testBinaryTree()
