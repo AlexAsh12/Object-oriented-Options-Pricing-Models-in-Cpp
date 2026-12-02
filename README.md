@@ -27,9 +27,9 @@ en C++17, avec trois méthodes de valorisation :
 | Fichier | Rôle |
 |---|---|
 | `BinaryTree.h` | Template `BinaryTree<T>` : arbre recombinant stocké dans un `vector<vector<T>>` (`setDepth`, `setNode`, `getNode`, `display`) |
-| `CRRPricer.h` | Pricer CRR : vérification de l'absence d'arbitrage (D < R < U), induction arrière (`compute()`), `get(n, i)`, `operator()(bool closed_form = false)` pour la formule fermée. **Bonus** : `priceWithVector()`, même calcul avec un seul vecteur (mémoire O(N)) |
-| `Option_CRR_Alex.h` | Options utilisées par le pricer CRR, dont les **options digitales** (`EuropeanDigitalCallOption`, `EuropeanDigitalPutOption`) |
-| `CRR_Pricer.cpp` | Tests de la partie CRR (contient un `main`) |
+| `CRRPricer.h` | Pricer CRR : vérification de l'absence d'arbitrage (D < R < U), induction arrière (`compute()`), `get(n, i)`, `operator()(bool closed_form = false)` pour la formule fermée. options américaines (`getExercise(n, i)`) et constructeur d'approximation Black-Scholes. **Bonus** : `priceWithVector()` (privée, la consigne interdit les membres publics en plus), même calcul avec un seul vecteur (mémoire O(N)) |
+| `EuropeanDigitalOption.h/.cpp`, `EuropeanDigitalCallOption.h/.cpp`, `EuropeanDigitalPutOption.h/.cpp` | **Options digitales**, sur le modèle de `EuropeanVanillaOption` ; pricées par `CRRPricer` et `BlackScholesPricer` |
+| `CRR_Pricer.cpp` | Fonctions de test (CRR, digitales, Black-Scholes digital), appelées depuis `test_main.cpp` |
 
 Formules utilisées :
 
@@ -64,11 +64,11 @@ cmake --build build
 ./build/CppFinanceProject
 ```
 
-Ou directement avec g++, par exemple pour les tests CRR :
+Ou directement avec g++ (compile tous les fichiers, `main` dans `test_main.cpp`) :
 
 ```bash
-g++ -std=c++17 -Wall CRR_Pricer.cpp -o crr
-./crr
+g++ -std=c++17 -Wall *.cpp -o tests
+./tests
 ```
 
 ---

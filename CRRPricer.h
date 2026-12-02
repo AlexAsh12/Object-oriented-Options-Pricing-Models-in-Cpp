@@ -26,6 +26,34 @@ private:
         return _S0 * std::pow(1.0 + _U, i) * std::pow(1.0 + _D, n - i);
     }
 
+    // ================================================================
+    // BONUS : deuxieme facon de calculer le prix, avec un simple vecteur
+    // (methode privee : la consigne interdit d'ajouter des membres publics)
+    // ================================================================
+    // Meme procedure CRR (induction arriere), mais sans BinaryTree :
+    // un seul vecteur V de taille N+1 qu'on ecrase colonne par colonne.
+    //  - Au depart V[i] = H(N, i) = h(S(N, i)).
+    //  - A l'etape n, pour i = 0..n (ordre CROISSANT) :
+    //        V[i] = [ q V[i+1] + (1-q) V[i] ] / (1+R)
+    //    V[i+1] n'a pas encore ete modifie a cette etape, il vaut donc
+    //    toujours H(n+1, i+1) : on peut ecraser sur place.
+    //  - A la fin, V[0] = H(0, 0) = prix de l'option.
+    // Memoire : N+1 cases (O(N)) au lieu de (N+1)(N+2)/2 (O(N^2)),
+    // mais on ne garde pas les H(n, i) intermediaires (pas de get(n, i)).
+    double priceWithVector() const {
+        double p = q();
+        std::vector<double> V(_depth + 1);
+
+        for (int i = 0; i <= _depth; ++i)
+            V[i] = _option->payoff(stockPrice(_depth, i));
+
+        for (int n = _depth - 1; n >= 0; --n)
+            for (int i = 0; i <= n; ++i)
+                V[i] = (p * V[i + 1] + (1.0 - p) * V[i]) / (1.0 + _R);
+
+        return V[0];
+    }
+
 public:
     CRRPricer(Option* option, int depth, double asset_price,
               double up, double down, double interest_rate)
@@ -148,33 +176,6 @@ public:
         return sum / std::pow(1.0 + _R, _depth);
     }
 
-    // ================================================================
-    // BONUS : deuxieme facon de calculer le prix, avec un simple vecteur
-    // (methode publique en plus du sujet, ajoutee pour le bonus demande par le prof)
-    // ================================================================
-    // Meme procedure CRR (induction arriere), mais sans BinaryTree :
-    // un seul vecteur V de taille N+1 qu'on ecrase colonne par colonne.
-    //  - Au depart V[i] = H(N, i) = h(S(N, i)).
-    //  - A l'etape n, pour i = 0..n (ordre CROISSANT) :
-    //        V[i] = [ q V[i+1] + (1-q) V[i] ] / (1+R)
-    //    V[i+1] n'a pas encore ete modifie a cette etape, il vaut donc
-    //    toujours H(n+1, i+1) : on peut ecraser sur place.
-    //  - A la fin, V[0] = H(0, 0) = prix de l'option.
-    // Memoire : N+1 cases (O(N)) au lieu de (N+1)(N+2)/2 (O(N^2)),
-    // mais on ne garde pas les H(n, i) intermediaires (pas de get(n, i)).
-    double priceWithVector() const {
-        double p = q();
-        std::vector<double> V(_depth + 1);
-
-        for (int i = 0; i <= _depth; ++i)
-            V[i] = _option->payoff(stockPrice(_depth, i));
-
-        for (int n = _depth - 1; n >= 0; --n)
-            for (int i = 0; i <= n; ++i)
-                V[i] = (p * V[i + 1] + (1.0 - p) * V[i]) / (1.0 + _R);
-
-        return V[0];
-    }
 };
 
 #endif

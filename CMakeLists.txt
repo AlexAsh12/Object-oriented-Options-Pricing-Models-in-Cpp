@@ -23,4 +23,19 @@ add_executable(CppFinanceProject test_main.cpp
         AsianPutOption.h
         AsianPutOption.cpp
         BlackScholesMCPricer.h
-        BlackScholesMCPricer.cpp)
+        BlackScholesMCPricer.cpp
+        BinaryTree.h
+        CRRPricer.h
+        CRR_Pricer.cpp
+        EuropeanDigitalOption.h
+        EuropeanDigitalOption.cpp
+        EuropeanDigitalCallOption.h
+        EuropeanDigitalCallOption.cpp
+        EuropeanDigitalPutOption.h
+        EuropeanDigitalPutOption.cpp
+        AmericanOption.h
+        AmericanOption.cpp
+        AmericanCallOption.h
+        AmericanCallOption.cpp
+        AmericanPutOption.h
+        AmericanPutOption.cpp)
