@@ -1,64 +1,56 @@
-# C++ for Finance – Projet 2026
+# Object-Oriented Option Pricing Models in C++
 
-Projet du cours **C++ for Finance** (ESILV A4) : une petite bibliothèque de pricing d'options
-en C++17, avec trois méthodes de valorisation :
+A small C++17 library that prices equity options with three classical methods and a clean object-oriented design:
 
-- **Black-Scholes** en formule fermée (prix et delta)
-- **Cox-Ross-Rubinstein (CRR)**, l'arbre binomial
-- **Monte Carlo** sous Black-Scholes (options européennes et asiatiques)
+- **Black-Scholes closed form**: price and delta of European vanilla and digital options
+- **Cox-Ross-Rubinstein (CRR) binomial tree**: European and **American** options, early-exercise policy, closed-form binomial formula, and CRR as an approximation of Black-Scholes
+- **Monte Carlo** under Black-Scholes: European and path-dependent **Asian** options, with a running estimate and a 95 % confidence interval
 
-> Rendu : **22 décembre 2026, 11h00**, par e-mail au chargé de TD (zip contenant uniquement des `.cpp` et `.h`, 1 Mo max).
+Team project for the *C++ for Finance* course at ESILV (engineering school, Paris), 2026.
 
----
+## Results
 
-## Organisation du code
+Example run with S0 = 100, K = 100, r = 5 %, σ = 20 %, T = 1 year:
 
-### Part I – Modèle de Black-Scholes
+| Option | Method | Price |
+|---|---|---|
+| European call | Black-Scholes closed form | 10.4506 (delta 0.6368) |
+| European call | CRR, N = 1000 steps | 10.4523 |
+| European call | Monte Carlo, 10⁶ paths | 10.4487, 95 % CI [10.4198, 10.4775] |
+| European put | Black-Scholes / CRR (N = 1000) | 5.5735 / 5.5752 |
+| American put | CRR, N = 1000 steps | 6.0915 (early-exercise premium ≈ 0.52) |
+| Asian call (12 monthly fixings) | Monte Carlo, 2·10⁵ paths | 6.1390, 95 % CI [6.1018, 6.1762] |
 
-| Fichier | Rôle |
-|---|---|
-| `Option.h / .cpp` | Classe abstraite `Option` : maturité `_expiry`, `payoff()` virtuelle pure, `payoffPath()`, `isAsianOption()`, `isAmericanOption()` |
-| `EuropeanVanillaOption.h / .cpp` | Option européenne abstraite avec strike, `optionType` (`call` / `put`) |
-| `CallOption.h / .cpp`, `PutOption.h / .cpp` | Payoffs `max(S−K, 0)` et `max(K−S, 0)` |
-| `BlackScholesPricer.h / .cpp` | Prix (`operator()`) et `delta()` par la formule de Black-Scholes, pour les options vanilles et digitales (deux constructeurs) |
+The three methods agree on vanilla options, and the American put is worth more than its European counterpart, as expected.
+Sanity checks in the tests include put-call parity in the binomial tree and digital call + digital put = discount factor.
 
-### Part II – Modèle de Cox-Ross-Rubinstein
+## Design
 
-| Fichier | Rôle |
-|---|---|
-| `BinaryTree.h` | Template `BinaryTree<T>` : arbre recombinant stocké dans un `vector<vector<T>>` (`setDepth`, `setNode`, `getNode`, `display`) |
-| `CRRPricer.h` | Pricer CRR : vérification de l'absence d'arbitrage (D < R < U), refus des options asiatiques, induction arrière (`compute()`), `get(n, i)`, `operator()(bool closed_form = false)` pour la formule fermée. **Bonus** : `priceWithVector()` (privée, la consigne interdit les membres publics en plus), même calcul avec un seul vecteur (mémoire O(N)) |
-| `EuropeanDigitalOption.h/.cpp`, `EuropeanDigitalCallOption.h/.cpp`, `EuropeanDigitalPutOption.h/.cpp` | **Options digitales**, sur le modèle de `EuropeanVanillaOption` ; pricées par `CRRPricer` et `BlackScholesPricer` |
-| `CRR_Pricer.cpp` | Fonctions de test (CRR, digitales, Black-Scholes digital), appelées depuis `test_main.cpp` |
+```
+Option (abstract: payoff, payoffPath, isAsianOption, isAmericanOption)
+├── EuropeanVanillaOption (abstract) ── CallOption, PutOption
+├── EuropeanDigitalOption (abstract) ── EuropeanDigitalCallOption, EuropeanDigitalPutOption
+├── AsianOption (abstract)           ── AsianCallOption, AsianPutOption
+└── AmericanOption (abstract)        ── AmericanCallOption, AmericanPutOption
 
-Formules utilisées :
+Pricers (take an Option*):
+  BlackScholesPricer      closed-form price and delta (vanilla and digital)
+  CRRPricer               binomial tree, built on BinaryTree<double> and BinaryTree<bool>
+  BlackScholesMCPricer    Monte Carlo, random numbers from the MT singleton
+```
 
-- Cours au nœud : `S(n, i) = S0 (1+U)^i (1+D)^(n−i)`
-- Probabilité risque-neutre : `q = (R − D) / (U − D)`
-- Induction arrière : `H(n, i) = [ q H(n+1, i+1) + (1−q) H(n+1, i) ] / (1+R)`, avec `H(N, i) = h(S(N, i))`
+Key choices:
 
-### Part III – Options path-dependent et Monte Carlo
+- **Options and pricers are separate.** An option only describes a contract (expiry, strike, payoff); a pricer describes a model. The same `CallOption` is priced by all three pricers, which makes the methods directly comparable.
+- **Polymorphism instead of type switches.** Pricers call `payoff()` / `payoffPath()` through `Option*`; `AsianOption::payoffPath` averages the path, while the default version uses the final price only.
+- **`BinaryTree<T>` template.** One recombining-tree class stores both option values (`double`) and the American early-exercise policy (`bool`); memory is (N+1)(N+2)/2 nodes instead of 2^(N+1).
+- **`MT` singleton.** A single `std::mt19937` for the whole program, with copy disabled and a private constructor.
+- **Streaming Monte Carlo.** No path is stored: only the running sum and sum of squares, so memory is constant and the estimate can be refined by calling `generate()` again.
+- **Input validation.** Constructors reject negative strikes and expiries, and `CRRPricer` rejects arbitrage parameters (it requires D < R < U) and Asian options.
 
-| Fichier | Rôle |
-|---|---|
-| `MT.h / .cpp` | Singleton du générateur Mersenne-Twister (`rand_unif()`, `rand_norm()`) |
-| `AsianOption.h / .cpp` | Option asiatique : payoff sur la moyenne du chemin |
-| `AsianCallOption.h / .cpp`, `AsianPutOption.h / .cpp` | Call et put asiatiques |
-| `BlackScholesMCPricer.h / .cpp` | Pricer Monte Carlo : `generate(n)`, estimation, intervalle de confiance à 95 % |
+## Build and run
 
-### Part IV – Retour au CRR
-
-| Fichier | Rôle |
-|---|---|
-| `AmericanOption.h / .cpp` | Option américaine abstraite avec strike, `isAmericanOption()` renvoie `true` |
-| `AmericanCallOption.h / .cpp`, `AmericanPutOption.h / .cpp` | Call et put américains |
-| `CRRPricer.h` | Exercice anticipé : `H(n, i) = max(continuation, h(S(n, i)))`, politique d'exercice dans un `BinaryTree<bool>` lue par `getExercise(n, i)`, constructeur `CRRPricer(option, depth, S0, r, sigma)` pour approximer Black-Scholes |
-
----
-
-## Compiler et lancer
-
-Avec CMake :
+With CMake:
 
 ```bash
 cmake -S . -B build
@@ -66,30 +58,21 @@ cmake --build build
 ./build/CppFinanceProject
 ```
 
-Ou directement avec g++ (compile tous les fichiers, `main` dans `test_main.cpp`) :
+Or directly with g++:
 
 ```bash
-g++ -std=c++17 -Wall *.cpp -o tests
+g++ -std=c++17 -Wall -Wextra *.cpp -o tests
 ./tests
 ```
 
----
+`test_main.cpp` holds the `main()` and calls the test functions in `CRR_Pricer.cpp` (binary tree display, CRR prices, digital options, Black-Scholes digital prices).
 
-## Règles du sujet à respecter avant le rendu
+## Team and contributions
 
-- **Aucun `main()`** dans le zip rendu : les fichiers de test (`test_main.cpp`, `CRR_Pricer.cpp`) sont à retirer, le correcteur utilise son propre `main`.
-- Ne mettre dans le zip que les `.h` et `.cpp` (pas `CMakeLists.txt`, `README.md`, ni le dossier `docs/`).
-- **Pas de membre public en plus** de ceux demandés par le sujet.
-- Noms de classes et signatures **exactement** comme dans l'énoncé (`EuropeanVanillaOption`, `CRRPricer`, …).
-- Nom du zip : les noms de famille de **tous** les membres par ordre alphabétique (ex. `DUPONT_MARTIN_ROBERT.zip`, consigne du prof qui remplace celle de l'énoncé) ; objet du mail : `C++ for Finance project 2026`.
+Built with [Remi2Vini](https://github.com/Remi2Vini), [wh1t3r0s3-12](https://github.com/wh1t3r0s3-12) and [Lokaatme](https://github.com/Lokaatme).
 
-## Préparer la mini-soutenance
-
-- [`docs/Guide_revision_soutenance.md`](docs/Guide_revision_soutenance.md) : réponses aux 45 questions de la banque, avec des exemples tirés de notre code
-- `docs/Banque de questions – Mini-soutenance C++ Finance.pdf` : la banque de questions du prof
-
-## Workflow Git
-
-- Une branche par partie (`partie-3`, `CRR-Pricer_Alex`, …)
-- Pull request vers `main` une fois la partie relue
-- Ne pas committer les exécutables (`*.exe`, déjà dans le `.gitignore`)
+- **Part I, Black-Scholes** (option hierarchy, closed-form pricer): Remi2Vini
+- **Part II, CRR model** (`BinaryTree<T>`, `CRRPricer`, digital options, Black-Scholes digital pricing): AlexAsh12
+- **Part III, Asian options and Monte Carlo** (`MT`, `BlackScholesMCPricer`): wh1t3r0s3-12
+- **Part IV, American options in CRR**: Lokaatme
+- **Integration** (merging the parts, removing duplicate classes, build setup): AlexAsh12
